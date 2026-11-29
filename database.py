@@ -21,3 +21,12 @@ def init_database(conn):
 
     conn.commit()
     cursor.close()
+
+# def get_user_from_db():
+#     return 'бубубубубебебебе'
+
+# def add_to_favorites():
+#     return 'бубубубубебебебе'
+
+# def add_to_blacklist():
+#     return 'бубубубубебебебе'

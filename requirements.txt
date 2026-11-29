@@ -1,6 +1,3 @@
-# Список из того, что у меня установлено по умолчанию
-# НАПОМИНАЛКА: для установки pip install -r requirements.txt
-
 altair==6.3.0
 anyio==4.15.1
 appple==0.1.0
@@ -36,6 +33,7 @@ pycparser==3.12
 pydeck==0.9.3
 PySocks==1.7.1
 python-dateutil==3.0.0
+python-dotenv==1.2.4
 python-multipart==0.0.32
 referencing==0.37.0
 requests==2.34.2
