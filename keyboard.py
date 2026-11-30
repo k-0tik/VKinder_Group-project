@@ -11,4 +11,5 @@ def get_main_keyboard():
     keyboard.add_button("В избранное", color=VkKeyboardColor.POSITIVE)
     keyboard.add_line()
     keyboard.add_button("Добавить в ЧС", color=VkKeyboardColor.NEGATIVE)
+    keyboard.add_button('Список избранных', color=VkKeyboardColor.SECONDARY)
     return keyboard.get_keyboard()
