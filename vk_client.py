@@ -42,7 +42,7 @@ class VkClient:
             'gender': gender,
             'city': city,
             'city_id': city_id,
-            'profile_link': f'https://vk.com/{user['id']}'
+            'profile_link': f"https://vk.com/{user['id']}"
         }
 
     def get_city_id(self, city_name: str):
@@ -84,7 +84,7 @@ class VkClient:
             cand_age = age
             bdate = item.get('bdate')
             if bdate and len(bdate.split('.')) == 3:
-                cand_age = datetime.date.today().year - int(bdate.split('.')[2])
+                cand_age = datetime.today().year - int(bdate.split('.')[2])
 
             cand_city = item.get('city', {}).get('title', 'Не указан')
 
@@ -95,7 +95,7 @@ class VkClient:
                 'age': cand_age,
                 'gender': target_gender,
                 'city': cand_city,
-                'profile_link': f"https://vk.com{item['id']}"
+                'profile_link': f"https://vk.com/{item['id']}"
             })
 
         return candidates
