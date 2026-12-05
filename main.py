@@ -108,69 +108,85 @@ def main():
             text_lower = 'начать'
 
 
-            if text_lower in ('начать', 'привет', 'старт'):
-                info = vk_client.get_user_info(vk_id)
-                if not info:
-                    send_msg(vk, vk_id, 'Не удалось получить данные профиля ВК.')
-                    continue
+        if text_lower in ('начать', 'привет', 'старт'):
+            info = vk_client.get_user_info(vk_id)
+            if not info:
+                send_msg(vk, vk_id, 'Не удалось получить данные профиля ВК.')
+                continue
 
-                age = state.get('age') or info['age']
-                gender = state.get('gender') or info['gender']
-                city = state.get('city') or info['city']
-                city_id = state.get('city_id') or info['city_id']
+            age = state.get('age') or info['age']
+            gender = state.get('gender') or info['gender']
+            city = state.get('city') or info['city']
+            city_id = state.get('city_id') or info['city_id']
 
-                if not age:
-                    state['step'] = 'ask_age'
-                    send_msg(vk, vk_id, 'В профиле скрыт год рождения. Укажите ваш возраст:')
-                    continue
-                if not gender:
-                    state['step'] = 'ask_gender'
-                    send_msg(vk, vk_id, 'В профиле не указан пол. Напишите «мужской» или «женский»:')
-                    continue
-                if not city or not city_id:
-                    state['step'] = 'ask_city'
-                    send_msg(vk, vk_id, 'В профиле не указан город. Введите ваш город:')
-                    continue
+            if not age:
+                state['step'] = 'ask_age'
+                send_msg(vk, vk_id, 'В профиле скрыт год рождения. Укажите ваш возраст:')
+                continue
+            if not gender:
+                state['step'] = 'ask_gender'
+                send_msg(vk, vk_id, 'В профиле не указан пол. Напишите «мужской» или «женский»:')
+                continue
+            if not city or not city_id:
+                state['step'] = 'ask_city'
+                send_msg(vk, vk_id, 'В профиле не указан город. Введите ваш город:')
+                continue
 
-                db_user = get_user_from_db(vk_id)
-                if db_user:
-                    db_id = db_user[0]
-                else:
-                    db_id = save_user(
-                        vk_id=vk_id,
-                        name=info['name'],
-                        surname=info['surname'],
-                        age=age,
-                        gender=gender,
-                        city=city,
-                        profile_link=info['profile_link'],
-                    )
-
-                state.update({
-                    'db_id': db_id,
-                    'age': age,
-                    'gender': gender,
-                    'city': city,
-                    'city_id': city_id,
-                })
-
-                send_msg(
-                    vk,
-                    vk_id,
-                    f'Привет, {info["name"]}! Нажми «Следующий», чтобы начать поиск.',
-                    keyboard=get_main_keyboard(),
+            db_user = get_user_from_db(vk_id)
+            if db_user:
+                db_id = db_user[0]
+            else:
+                db_id = save_user(
+                    vk_id=vk_id,
+                    name=info['name'],
+                    surname=info['surname'],
+                    age=age,
+                    gender=gender,
+                    city=city,
+                    profile_link=info['profile_link'],
                 )
 
+            state.update({
+                'db_id': db_id,
+                'age': age,
+                'gender': gender,
+                'city': city,
+                'city_id': city_id,
+            })
 
-            elif text_lower == 'следующий':
-                if 'db_id' not in state:
-                    send_msg(vk, vk_id, 'Нажмите «Начать».', keyboard=get_start_keyboard())
-                    continue
+            send_msg(
+                vk,
+                vk_id,
+                f'Привет, {info["name"]}! Нажми «Следующий», чтобы начать поиск.',
+                keyboard=get_main_keyboard(),
+            )
 
-                target_gender = 'женский' if state['gender'] == 'мужской' else 'мужской'
-                min_age = max(18, state['age'] - 3)
-                max_age = state['age'] + 3
 
+        elif text_lower == 'следующий':
+            if 'db_id' not in state:
+                send_msg(vk, vk_id, 'Нажмите «Начать».', keyboard=get_start_keyboard())
+                continue
+
+            target_gender = 'женский' if state['gender'] == 'мужской' else 'мужской'
+            min_age = max(18, state['age'] - 3)
+            max_age = state['age'] + 3
+
+            candidate = find_candidate(
+                user_id=state['db_id'],
+                target_gender=target_gender,
+                city=state['city'],
+                min_age=min_age,
+                max_age=max_age,
+            )
+
+            if not candidate:
+                state['offset'] = load_more_candidates(
+                    vk_client=vk_client,
+                    city_id=state['city_id'],
+                    gender=state['gender'],
+                    age=state['age'],
+                    offset=state['offset'],
+                )
                 candidate = find_candidate(
                     user_id=state['db_id'],
                     target_gender=target_gender,
@@ -179,41 +195,25 @@ def main():
                     max_age=max_age,
                 )
 
-                if not candidate:
-                    state['offset'] = load_more_candidates(
-                        vk_client=vk_client,
-                        city_id=state['city_id'],
-                        gender=state['gender'],
-                        age=state['age'],
-                        offset=state['offset'],
-                    )
-                    candidate = find_candidate(
-                        user_id=state['db_id'],
-                        target_gender=target_gender,
-                        city=state['city'],
-                        min_age=min_age,
-                        max_age=max_age,
-                    )
+            if not candidate:
+                send_msg(vk, vk_id, 'Анкеты по вашим параметрам закончились.', keyboard=get_main_keyboard())
+                continue
 
-                if not candidate:
-                    send_msg(vk, vk_id, 'Анкеты по вашим параметрам закончились.', keyboard=get_main_keyboard())
-                    continue
+            cand_db_id = candidate[0]
+            state['current_target_id'] = cand_db_id
 
-                cand_db_id = candidate[0]
-                state['current_target_id'] = cand_db_id
+            photos_rows = get_top_photos(cand_db_id)
+            attachments = ','.join(row[0] for row in photos_rows)
 
-                photos_rows = get_top_photos(cand_db_id)
-                attachments = ','.join(row[0] for row in photos_rows)
-
-                msg = f'{candidate[2]} {candidate[3]}, {candidate[4]}\n{candidate[7]}'
-                send_msg(vk, vk_id, msg, keyboard=get_main_keyboard(), attachment=attachments)
+            msg = f'{candidate[2]} {candidate[3]}, {candidate[4]}\n{candidate[7]}'
+            send_msg(vk, vk_id, msg, keyboard=get_main_keyboard(), attachment=attachments)
 
 
-            elif text_lower == 'в избранное':
-                target_id = state.get('current_target_id')
-                if not target_id or 'db_id' not in state:
-                    send_msg(vk, vk_id, 'Сначала нажмите «Следующий».', keyboard=get_main_keyboard())
-                    continue
+        elif text_lower == 'в избранное':
+            target_id = state.get('current_target_id')
+            if not target_id or 'db_id' not in state:
+                send_msg(vk, vk_id, 'Сначала нажмите «Следующий».', keyboard=get_main_keyboard())
+                continue
             add_relation(state['db_id'], target_id, 'favorite')
             send_msg(vk, vk_id, 'Добавлено в избранное!', keyboard=get_main_keyboard())
 

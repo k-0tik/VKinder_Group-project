@@ -7,10 +7,14 @@ class VkClient:
         self.vk = vk_api.VkApi(token=user_token).get_api()
 
     def get_user_info(self, user_id: int):
-        res = self.vk.users.get(
-            user_ids=user_id,
-            fields='bdate,sex,city'
-        )
+        try:
+            res = self.vk.users.get(
+                user_ids=user_id,
+                fields='bdate,sex,city'
+            )
+        except Exception as e:
+            print(f"ОШИБКА VK API: {e}") 
+            return None
         if not res:
             return None
 
